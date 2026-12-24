@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using FluentAssertions;
+using FluentAssertions.Execution;
 using NUnit.Framework;
 
 namespace evtx.Test;
@@ -130,6 +131,20 @@ public class SampleTests
         const string expected = "10.00., 15063, , Multiprocessor Free, 0";
         record.ConvertPayloadToXml().Should().Contain($"<Data>{expected}</Data>");
         record.PayloadAsJson().Should().Contain($"\"Data\":\"{expected}\"");
+    }
+
+    [Test]
+    public void EventLog6013MapsUptimeAndTimeZone()
+    {
+        EventLog.LoadMaps(TestFiles.MapsDir);
+        var log = new EventLog(new MemoryStream(TestFiles.RustSample("system.evtx")));
+        var record = log.GetEventRecords().First(t => t.EventId == 6013 && t.Provider == "EventLog");
+
+        using (new AssertionScope())
+        {
+            record.PayloadData1.Should().Be("The system uptime is 14 seconds");
+            record.PayloadData2.Should().Be("TimeZone: 60, 480 Pacific Standard Time");
+        }
     }
 
     [Test]
