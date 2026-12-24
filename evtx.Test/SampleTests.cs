@@ -120,6 +120,19 @@ public class SampleTests
     }
 
     [Test]
+    public void EventLog6009KeepsEmptyInsertionString()
+    {
+        var log = new EventLog(new MemoryStream(TestFiles.RustSample("system.evtx")));
+        var record = log.GetEventRecords().Single(t => t.EventRecordId == "1");
+
+        record.EventId.Should().Be(6009);
+        // The third insertion string in the log is empty. The fourth must keep its position.
+        const string expected = "10.00., 15063, , Multiprocessor Free, 0";
+        record.ConvertPayloadToXml().Should().Contain($"<Data>{expected}</Data>");
+        record.PayloadAsJson().Should().Contain($"\"Data\":\"{expected}\"");
+    }
+
+    [Test]
     public void SizeTValuesAreHex()
     {
         var log = new EventLog(new MemoryStream(TestFiles.RustSample("Security_with_size_t.evtx")));
